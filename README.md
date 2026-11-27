@@ -1,36 +1,176 @@
 # SimplySite
 
-Framework npm multi-langage minimal : fichiers statiques, API Node.js/Python et compilation TypeScript/TSX.
+SimplySite est un framework Node.js minimal pour créer un projet web multi-dossiers. Il sert les fichiers statiques, exécute des routes API en JavaScript ou Python et compile les fichiers TypeScript et TSX.
 
-## Installation
+## Prérequis
+
+- Node.js 18 ou supérieur
+- npm
+- Python 3 uniquement si tu utilises des fichiers API `.py`
+
+## Installation du CLI
+
+Le projet peut être installé directement depuis GitHub, sans publication sur npm :
 
 ```bash
-npm install -g simplicity
-simplicity init
+npm install -g github:luilautre/simplysite
+```
+
+Le nom de la commande est **`simplysite`**.
+
+## Créer un projet
+
+Dans le dossier où tu souhaites créer ton projet :
+
+```bash
+simplysite init
+```
+
+Ou dans un nouveau sous-dossier :
+
+```bash
+simplysite init mon-projet
+cd mon-projet
+```
+
+Puis installe les dépendances du projet et démarre le serveur :
+
+```bash
 npm install
 npm run dev
 ```
 
+Le serveur de développement utilise le port `3000` par défaut. La variable d'environnement `PORT` permet de choisir un autre port.
+
+## Commandes
+
+| Commande | Description |
+| --- | --- |
+| `simplysite init [directory]` | Initialise un projet |
+| `simplysite dev` | Compile en mode développement puis démarre le serveur avec surveillance des fichiers |
+| `simplysite build` | Génère le dossier `build/` |
+| `simplysite start` | Génère le build puis démarre le serveur |
+
+Dans un projet initialisé, les scripts npm permettent normalement d'appeler ces commandes avec `npm run dev`, `npm run build` et `npm start`.
+
+## Structure créée
+
+L'initialisation crée cette structure de départ :
+
+```text
+mon-projet/
+├── package.json
+├── simplicity.json
+├── public/
+│   ├── index.html
+│   ├── 404.html
+│   ├── styles/
+│   │   └── style.css
+│   └── scripts/
+│       └── script.js
+├── api/
+│   ├── 404.html
+│   ├── hello.js
+│   └── hello.py
+├── php/
+│   └── blog/
+│       └── index.php
+├── src/
+│   └── ts/
+│       └── index.ts
+├── tsx/
+│   └── index.tsx
+└── build/
+```
+
+## Configuration
+
+Le fichier `simplicity.json` configure les dossiers, les bibliothèques injectées dans les pages HTML et l'ordre de priorité :
+
+```json
+{
+  "folders": {
+    "public/": "static",
+    "api/": "api",
+    "php/": "php",
+    "src/": "typescript",
+    "tsx/": "tsx"
+  },
+  "include": [
+    ["/public", "jQuery", "Bootstrap"],
+    ["/src", "jQuery"]
+  ],
+  "priority": {
+    "api/": 0,
+    "public/": 1,
+    "src/": 2,
+    "tsx/": 3,
+    "php/": 4,
+    "default": 5
+  }
+}
+```
+
+- **folders** associe chaque dossier source à son type.
+- **include** indique les bibliothèques à injecter dans les fichiers HTML du dossier correspondant. Les bibliothèques intégrées actuellement sont jQuery et Bootstrap.
+- **priority** définit l'ordre de traitement des dossiers. La valeur numérique la plus faible passe en premier.
+
 ## API
 
-Dans `api/`, les extensions `.js`, `.mjs`, `.cjs` et `.py` sont exécutées à la demande, sans compilation. JavaScript exporte une fonction `default` ou `handler(req, res)`. Python 3 reçoit un objet JSON sur stdin et doit écrire un objet JSON de réponse sur stdout.
+Les routes API sont placées dans `api/`. Les fichiers JavaScript `.js`, `.mjs` et `.cjs` sont exécutés avec Node.js. Un module JavaScript doit exporter une fonction `default` ou `handler` qui reçoit `(req, res)).
 
-## Fallback progressif
+Exemple : `api/hello.js`
 
-Pour `GET /api/users/123`, Simplicity cherche successivement :
+```js
+export default function (req, res) {
+  res.json({
+    message: "Hello from SimplySite API",
+    method: req.method,
+    url: req.url
+  });
+}
+```
 
-1. `api/users/123.js` (et autres extensions prises en charge)
+Les fichiers Python `.py` sont exécutés avec Python 3. Le script reçoit les informations de la requête en JSON sur l'entrée standard et doit écrire sur la sortie standard un objet JSON contenant éventuellement `status`, `headers` et `body`.
+
+Exemple : `api/hello.py`
+
+```python
+import json
+
+def handler(request):
+    return {
+        "status": 200,
+        "headers": {"Content-Type": "application/json"},
+        "body": json.dumps({"message": "Hello from Python API"})
+    }
+
+print(json.dumps(handler(json.load(__import__("sys").stdin))))
+```
+
+## Fallback API
+
+Si une route n'existe pas, SimplySite recherche progressivement un fichier de fallback. Par exemple, pour une requête vers `/api/users/123`, il recherche notamment :
+
+1. `api/users/123.js` (et les autres extensions API prises en charge)
 2. `api/users/123/index.js`
 3. `api/users/404.js`
 4. `api/404.js`
 5. `api/404.html`
 
-Le handler fallback reçoit la requête originale (`req.url` et `req.path`), et doit renvoyer le statut HTTP 404. Exemple : `res.status(404).json({ error: 'Not found' })`.
+Le fichier HTML `api/404.html` est utilisé comme réponse 404 globale si aucun handler API correspondant n'est trouvé. Les handlers de fallback reçoivent l'URL de la requête originale dans `req.url` et son chemin dans `req.path`.
 
-Le plus petit nombre de `priority` est exploré en premier. Par défaut, `api/` précède `public/`.
+## Build et exécution
 
-## Build et start
+`simplysite build` génère le dossier `build/` :
 
-`start` prépare `build/`, copie les ressources statiques/API/PHP et compile uniquement TypeScript/TSX. Les scripts API JavaScript et Python sont exécutés directement à la demande.
+- les ressources statiques sont copiées ;
+- les dossiers API et PHP sont copiés ;
+- les fichiers TypeScript et TSX sont compilés en JavaScript pour le navigateur ;
+- les bibliothèques configurées dans `include` sont ajoutées aux pages HTML concernées.
 
-Les langages autres que JavaScript et Python nécessitent une autorisation explicite avant activation.
+`simplysite start` effectue le build puis démarre le serveur à partir du dossier généré.
+
+## Licence
+
+MIT
