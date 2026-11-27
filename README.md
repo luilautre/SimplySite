@@ -1,4 +1,4 @@
-# Simplicity
+# SimplySite
 
 Framework npm multi-langage minimal : fichiers statiques, API Node.js/Python et compilation TypeScript/TSX.
 
