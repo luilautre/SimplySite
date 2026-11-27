@@ -50,8 +50,8 @@ export async function initProject(directory = '.') {
     const file = path.join(target, relative); await fs.mkdir(path.dirname(file), { recursive: true });
     await fs.writeFile(file, typeof content === 'string' ? content : JSON.stringify(content, null, 2) + '\n');
   }
-  console.log(`Projet SimplySite initialisé : ${target}`);
-  console.log('Étapes suivantes : npm install, puis npm run dev');
+  console.log(`Projet SimplySite initialisÃ© : ${target}`);
+  console.log('Ãtapes suivantes : npm install, puis npm run dev');
 }
 function priorityFor(folder, priorities) {
   const normalized = folder.split(path.sep).join('/');
@@ -78,7 +78,7 @@ function includesForHtml(html, sourceFolder, includeRules) {
 }
 export async function buildProject({ mode = 'build' } = {}) {
   const configPath = path.join(ROOT, 'simplysite.json');
-  if (!(await exists(configPath))) throw new Error('simplysite.json introuvable. Lancez « simplysite init ».');
+  if (!(await exists(configPath))) throw new Error('simplysite.json introuvable. Lancez Â« simplysite init Â».');
   const config = JSON.parse(await fs.readFile(configPath, 'utf8'));
   const output = path.join(ROOT, 'build');
   await fs.rm(output, { recursive: true, force: true }); await fs.mkdir(output, { recursive: true });
@@ -104,7 +104,7 @@ export async function buildProject({ mode = 'build' } = {}) {
     html = includesForHtml(html, 'public', config.include);
     await fs.writeFile(path.join(output, 'public', relative), html);
   }
-  console.log(`Build ${mode} terminé : build/ (seuls TypeScript/TSX compilés)`);
+  console.log(`Build ${mode} terminÃ© : build/ (seuls TypeScript/TSX compilÃ©s)`);
 }
 function mime(file) {
   return ({ '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.gif':'image/gif', '.ico':'image/x-icon', '.wasm':'application/wasm' })[path.extname(file).toLowerCase()] || 'application/octet-stream';
@@ -133,7 +133,7 @@ async function runPython(scriptPath, requestInfo) {
     child.on('error', reject);
     child.on('close', code => {
       if (code !== 0) return reject(new Error(stderr || `Python exited (${code})`));
-      try { resolve(JSON.parse(stdout)); } catch { reject(new Error(`Le script Python doit écrire un JSON sur stdout. Sortie: ${stdout}\n${stderr}`)); }
+      try { resolve(JSON.parse(stdout)); } catch { reject(new Error(`Le script Python doit Ã©crire un JSON sur stdout. Sortie: ${stdout}\n${stderr}`)); }
     });
     child.stdin.end(JSON.stringify(requestInfo));
   });
@@ -146,7 +146,9 @@ async function findApiScript(apiRoot, pathname) {
   for (let length = parts.length - 1; length >= 1; length--) candidates.push(`${parts.slice(0, length).join('/')}/404`);
   if (clean !== '404') candidates.push('404');
   for (const name of [...new Set(candidates)]) {
-    for (const ext of API_EXTENSIONS) {
+    const hasExtension = Boolean(path.extname(name));
+    const extensions = hasExtension ? [''] : API_EXTENSIONS;
+    for (const ext of extensions) {
       const file = safeResolve(apiRoot, name + ext);
       if (file && await exists(file) && (await fs.stat(file)).isFile()) return file;
     }
