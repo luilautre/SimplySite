@@ -33,7 +33,7 @@ export async function initProject(directory = '.') {
   const target = path.resolve(ROOT, directory);
   await fs.mkdir(target, { recursive: true });
   const files = {
-    'package.json': { name: path.basename(target), version: '1.0.0', private: true, type: 'module', scripts: { dev: 'simplysite dev', build: 'simplysite build', start: 'simplysite start' }, dependencies: { simplysite: 'latest' } },
+    'package.json': { name: path.basename(target), version: '1.0.0', private: true, type: 'module', scripts: { dev: 'simplysite dev', build: 'simplysite build', start: 'simplysite start' }, dependencies: { simplysite: 'github:luilautre/simplysite' } },
     'simplysite.json': DEFAULT_CONFIG,
     'public/index.html': '<!doctype html>\n<html lang="fr">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>SimplySite</title>\n</head>\n<body>\n  <main class="container py-4"><h1>SimplySite fonctionne !</h1></main>\n  <script src="/js/index.js"></script>\n</body>\n</html>\n',
     'public/404.html': '<!doctype html><html lang="fr"><meta charset="utf-8"><title>404</title><h1>404 - Introuvable</h1></html>\n',
