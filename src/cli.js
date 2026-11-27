@@ -12,5 +12,5 @@ export async function run(args) {
     await buildProject({ mode: 'start' });
     return startServer();
   }
-  console.log(`Simplicity ${command}\n\nCommands:\n  simplicity init [directory]  Create a project\n  simplicity build             Compile the project\n  simplicity dev               Build and serve (watch mode)\n  simplicity start             Build and serve\n`);
+  console.log(`SimplySite ${command}\n\nCommands:\n  simplysite init [directory]  Create a project\n  simplysite build             Compile the project\n  simplysite dev               Build and serve (watch mode)\n  simplysite start             Build and serve\n`);
 }
