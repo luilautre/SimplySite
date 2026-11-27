@@ -1,10 +1,10 @@
 {
-  "name": "simplicity",
+  "name": "SimplySite",
   "version": "0.1.0",
   "description": "A simple multi-folder web project framework and compiler",
   "type": "module",
   "bin": {
-    "simplicity": "./bin/cli.js"
+    "simplysite": "./bin/cli.js"
   },
   "exports": {
     ".": "./src/index.js"
