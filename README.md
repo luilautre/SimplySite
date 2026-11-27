@@ -42,6 +42,8 @@ npm run dev
 
 Le serveur de développement utilise le port `3000` par défaut. La variable d'environnement `PORT` permet de choisir un autre port.
 
+En mode `dev`, SimplySite vérifie toutes les 5 minutes si le dépôt GitHub contient une nouvelle version du framework. Si une mise à jour est détectée, elle est installée automatiquement dans le projet puis le serveur de développement redémarre. Cette vérification nécessite une connexion Internet. Les commandes `build` et `start` ne déclenchent pas cette vérification.
+
 ## Commandes
 
 | Commande | Description |
