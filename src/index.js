@@ -195,7 +195,7 @@ export function startServer({ port = Number(process.env.PORT || 3000) } = {}) {
         }
         if (type === 'php') {
           let relative;
-          try { relative = decodeURIComponent(url.pathname).replace(/^\\/+/, ''); }
+          try { relative = decodeURIComponent(url.pathname).replace(/^\/+/, ''); }
           catch { res.statusCode = 400; res.end('Bad Request'); return; }
           if (!relative) relative = 'index.php';
           let requested = safeResolve(phpDir, relative);
@@ -219,7 +219,7 @@ export function startServer({ port = Number(process.env.PORT || 3000) } = {}) {
         }
         if (type === 'static') {
           let relative;
-          try { relative = decodeURIComponent(url.pathname).replace(/^\\/+/, ''); }
+          try { relative = decodeURIComponent(url.pathname).replace(/^\/+/, ''); }
           catch { res.statusCode = 400; res.end('Bad Request'); return; }
           if (!relative) relative = 'index.html';
           let requested = safeResolve(publicDir, relative);
