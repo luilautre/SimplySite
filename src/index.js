@@ -175,6 +175,7 @@ async function executeApi(script, req, res) {
 export function startServer({ port = Number(process.env.PORT || 3000) } = {}) {
   const publicDir = path.join(ROOT, 'build', 'public');
   const apiDir = path.join(ROOT, 'build', 'api');
+  const phpDir = path.join(ROOT, 'build', 'php');
   const config = JSON.parse(readFileSync(path.join(ROOT, 'simplysite.json'), 'utf8'));
   const priority = config.priority || DEFAULT_CONFIG.priority;
   const server = http.createServer(async (req, res) => {
@@ -188,22 +189,62 @@ export function startServer({ port = Number(process.env.PORT || 3000) } = {}) {
       });
       const routeOrder = Object.entries(config.folders || DEFAULT_CONFIG.folders).sort((a, b) => priorityFor(a[0], priority) - priorityFor(b[0], priority));
       for (const [, type] of routeOrder) {
-        if (type === 'api' && url.pathname.startsWith('/api/')) {
+        if (type === 'api') {
           const script = await findApiScript(apiDir, url.pathname);
           if (script) { await executeApi(script, req, res); return; }
-          const apiNotFound = path.join(apiDir, '404.html');
-          if (await exists(apiNotFound)) { res.statusCode = 404; res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(await fs.readFile(apiNotFound)); return; }
+        }
+        if (type === 'php') {
+          let relative;
+          try { relative = decodeURIComponent(url.pathname).replace(/^\\/+/, ''); }
+          catch { res.statusCode = 400; res.end('Bad Request'); return; }
+          if (!relative) relative = 'index.php';
+          let requested = safeResolve(phpDir, relative);
+          if (!requested) { res.statusCode = 403; res.end('Forbidden'); return; }
+          if (await exists(requested) && (await fs.stat(requested)).isDirectory()) requested = path.join(requested, 'index.php');
+          if (!(await exists(requested)) && !path.extname(relative)) {
+            const phpCandidate = safeResolve(phpDir, relative + '.php');
+            if (phpCandidate && await exists(phpCandidate)) requested = phpCandidate;
+          }
+          if (await exists(requested) && (await fs.stat(requested)).isFile()) {
+            if (path.extname(requested).toLowerCase() === '.php') {
+              res.statusCode = 501;
+              res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+              res.end('PHP execution is not available yet. PHP files are mapped to the site root but require a PHP runtime.');
+              return;
+            }
+            res.writeHead(200, { 'Content-Type': mime(requested) });
+            res.end(await fs.readFile(requested));
+            return;
+          }
         }
         if (type === 'static') {
-          const relative = url.pathname === '/' ? 'index.html' : url.pathname.replace(/^\/+/, '');
+          let relative;
+          try { relative = decodeURIComponent(url.pathname).replace(/^\\/+/, ''); }
+          catch { res.statusCode = 400; res.end('Bad Request'); return; }
+          if (!relative) relative = 'index.html';
           let requested = safeResolve(publicDir, relative);
           if (!requested) { res.statusCode = 403; res.end('Forbidden'); return; }
           if (await exists(requested) && (await fs.stat(requested)).isDirectory()) requested = path.join(requested, 'index.html');
-          if (await exists(requested) && (await fs.stat(requested)).isFile()) { res.writeHead(200, { 'Content-Type': mime(requested) }); res.end(await fs.readFile(requested)); return; }
+          if (await exists(requested) && (await fs.stat(requested)).isFile()) {
+            res.writeHead(200, { 'Content-Type': mime(requested) });
+            res.end(await fs.readFile(requested));
+            return;
+          }
         }
       }
+      const apiNotFound = path.join(apiDir, '404.html');
+      if (url.pathname.startsWith('/api/') && await exists(apiNotFound)) {
+        res.statusCode = 404;
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.end(await fs.readFile(apiNotFound));
+        return;
+      }
       const notFound = path.join(publicDir, '404.html');
-      res.statusCode = 404; if (await exists(notFound)) { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(await fs.readFile(notFound)); } else res.end('Not Found');
+      res.statusCode = 404;
+      if (await exists(notFound)) {
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.end(await fs.readFile(notFound));
+      } else res.end('Not Found');
     } catch (error) { console.error('SimplySite request error:', error); if (!res.headersSent) res.statusCode = 500; res.end('Internal Server Error'); }
   });
   server.listen(port, () => console.log(`SimplySite server : http://localhost:${port}`));

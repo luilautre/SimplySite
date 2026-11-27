@@ -1,6 +1,6 @@
 {
   "name": "simplysite",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "description": "A simple multi-folder web project framework and compiler",
   "type": "module",
   "bin": {

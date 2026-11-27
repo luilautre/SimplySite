@@ -119,6 +119,8 @@ Le fichier `simplicity.json` configure les dossiers, les bibliothèques injecté
 
 ## API
 
+Les dossiers sont montés à la racine du site (`/`) : les noms `api/`, `php/` et `public/` ne font pas partie des URL. Par exemple, `api/hello.js` répond sur `/hello`, et `public/contact.html` est accessible sur `/contact.html`. En cas de conflit, l'ordre `priority` de `simplysite.json` détermine quel dossier est consulté en premier.
+
 Les routes API sont placées dans `api/`. Les fichiers JavaScript `.js`, `.mjs` et `.cjs` sont exécutés avec Node.js. Un module JavaScript doit exporter une fonction `default` ou `handler` qui reçoit `(req, res)).
 
 Exemple : `api/hello.js`
@@ -133,7 +135,7 @@ export default function (req, res) {
 }
 ```
 
-Les fichiers Python `.py` sont exécutés avec Python 3. Le script reçoit les informations de la requête en JSON sur l'entrée standard et doit écrire sur la sortie standard un objet JSON contenant éventuellement `status`, `headers` et `body`.
+Les fichiers PHP sont mappés à la racine, mais leur exécution n'est pas encore prise en charge : une requête vers un fichier `.php` renvoie HTTP 501. Les fichiers Python `.py` sont exécutés avec Python 3. Le script reçoit les informations de la requête en JSON sur l'entrée standard et doit écrire sur la sortie standard un objet JSON contenant éventuellement `status`, `headers` et `body`.
 
 Exemple : `api/hello.py`
 
@@ -152,7 +154,7 @@ print(json.dumps(handler(json.load(__import__("sys").stdin))))
 
 ## Fallback API
 
-Si une route n'existe pas, SimplySite recherche progressivement un fichier de fallback. Par exemple, pour une requête vers `/api/users/123`, il recherche notamment :
+Si une route n'existe pas, SimplySite recherche progressivement un fichier de fallback. Par exemple, pour une requête vers `/users/123`, il recherche notamment :
 
 1. `api/users/123.js` (et les autres extensions API prises en charge)
 2. `api/users/123/index.js`
