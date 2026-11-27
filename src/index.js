@@ -35,22 +35,22 @@ export async function initProject(directory = '.') {
   const files = {
     'package.json': { name: path.basename(target), version: '1.0.0', private: true, type: 'module', scripts: { dev: 'simplysite dev', build: 'simplysite build', start: 'simplysite start' }, dependencies: { simplysite: 'latest' } },
     'simplysite.json': DEFAULT_CONFIG,
-    'public/index.html': '<!doctype html>\n<html lang="fr">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>simplysite</title>\n</head>\n<body>\n  <main class="container py-4"><h1>simplysite fonctionne !</h1></main>\n  <script src="/js/index.js"></script>\n</body>\n</html>\n',
+    'public/index.html': '<!doctype html>\n<html lang="fr">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>SimplySite</title>\n</head>\n<body>\n  <main class="container py-4"><h1>SimplySite fonctionne !</h1></main>\n  <script src="/js/index.js"></script>\n</body>\n</html>\n',
     'public/404.html': '<!doctype html><html lang="fr"><meta charset="utf-8"><title>404</title><h1>404 - Introuvable</h1></html>\n',
     'public/styles/style.css': '/* Styles du projet */\n',
     'public/scripts/script.js': '// JavaScript du navigateur\n',
     'api/404.html': '<!doctype html><html lang="fr"><meta charset="utf-8"><title>404</title><h1>404 - API introuvable</h1></html>\n',
-    'api/hello.js': 'export default function(req, res) { res.json({ message: "Hello from simplysite API!", method: req.method, url: req.url }); }\n',
+    'api/hello.js': 'export default function(req, res) { res.json({ message: "Hello from SimplySite API!", method: req.method, url: req.url }); }\n',
     'api/hello.py': 'import json\ndef handler(request):\n    return {"status": 200, "headers": {"Content-Type": "application/json"}, "body": json.dumps({"message": "Hello from Python API"})}\n',
     'php/blog/index.php': '<?php\necho "Blog PHP";\n',
-    'src/ts/index.ts': 'console.log("simplysite TypeScript ready");\n',
+    'src/ts/index.ts': 'console.log("SimplySite TypeScript ready");\n',
     'tsx/index.tsx': 'const element = <h2>TSX ready</h2>;\nconsole.log(element);\n'
   };
   for (const [relative, content] of Object.entries(files)) {
     const file = path.join(target, relative); await fs.mkdir(path.dirname(file), { recursive: true });
     await fs.writeFile(file, typeof content === 'string' ? content : JSON.stringify(content, null, 2) + '\n');
   }
-  console.log(`Projet simplysite initialisé : ${target}`);
+  console.log(`Projet SimplySite initialisé : ${target}`);
   console.log('Étapes suivantes : npm install, puis npm run dev');
 }
 function priorityFor(folder, priorities) {
@@ -204,8 +204,8 @@ export function startServer({ port = Number(process.env.PORT || 3000) } = {}) {
       }
       const notFound = path.join(publicDir, '404.html');
       res.statusCode = 404; if (await exists(notFound)) { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(await fs.readFile(notFound)); } else res.end('Not Found');
-    } catch (error) { console.error('simplysite request error:', error); if (!res.headersSent) res.statusCode = 500; res.end('Internal Server Error'); }
+    } catch (error) { console.error('SimplySite request error:', error); if (!res.headersSent) res.statusCode = 500; res.end('Internal Server Error'); }
   });
-  server.listen(port, () => console.log(`simplysite server : http://localhost:${port}`));
+  server.listen(port, () => console.log(`SimplySite server : http://localhost:${port}`));
   return server;
 }
