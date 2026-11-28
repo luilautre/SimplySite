@@ -133,7 +133,8 @@ if not callable(handler):
     raise RuntimeError("Python API must define handler(request)")
 result = handler(request)
 print(json.dumps(result if result is not None else {}, ensure_ascii=False))
-`;\n    const child = spawn('python3', ['-c', runner, scriptPath], { stdio: ['pipe', 'pipe', 'pipe'] });
+`;
+    const child = spawn('python3', ['-c', runner, scriptPath], { stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '', stderr = '';
     child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8');
     child.stdout.on('data', chunk => stdout += chunk); child.stderr.on('data', chunk => stderr += chunk);
