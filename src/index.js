@@ -126,7 +126,7 @@ function responseFacade(res) {
 }
 async function runPython(scriptPath, requestInfo) {
   return new Promise((resolve, reject) => {
-    const child = spawn('python3', [scriptPath], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const runner = 'import json, runpy, sys\\nrequest = json.load(sys.stdin)\\nhandler = runpy.run_path(sys.argv[1]).get("handler")\\nif not callable(handler): raise RuntimeError("Python API must define handler(request)")\\nresult = handler(request)\\nprint(json.dumps(result if result is not None else {}, ensure_ascii=False) )';\n    const child = spawn('python3', ['-c', runner, scriptPath], { stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '', stderr = '';
     child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8');
     child.stdout.on('data', chunk => stdout += chunk); child.stderr.on('data', chunk => stderr += chunk);
