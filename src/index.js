@@ -50,8 +50,8 @@ export async function initProject(directory = '.') {
     const file = path.join(target, relative); await fs.mkdir(path.dirname(file), { recursive: true });
     await fs.writeFile(file, typeof content === 'string' ? content : JSON.stringify(content, null, 2) + '\n');
   }
-  console.log(`Projet SimplySite initialisÃ© : ${target}`);
-  console.log('Ãtapes suivantes : npm install, puis npm run dev');
+  console.log(`Projet SimplySite initialisÃÂ© : ${target}`);
+  console.log('ÃÂtapes suivantes : npm install, puis npm run dev');
 }
 function priorityFor(folder, priorities) {
   const normalized = folder.split(path.sep).join('/');
@@ -78,7 +78,7 @@ function includesForHtml(html, sourceFolder, includeRules) {
 }
 export async function buildProject({ mode = 'build' } = {}) {
   const configPath = path.join(ROOT, 'simplysite.json');
-  if (!(await exists(configPath))) throw new Error('simplysite.json introuvable. Lancez Â« simplysite init Â».');
+  if (!(await exists(configPath))) throw new Error('simplysite.json introuvable. Lancez ÃÂ« simplysite init ÃÂ».');
   const config = JSON.parse(await fs.readFile(configPath, 'utf8'));
   const output = path.join(ROOT, 'build');
   await fs.rm(output, { recursive: true, force: true }); await fs.mkdir(output, { recursive: true });
@@ -91,10 +91,10 @@ export async function buildProject({ mode = 'build' } = {}) {
     else if (BUILT_LANGS.has(type)) {
       const files = await listFiles(source);
       for (const file of files.filter(f => type === 'tsx' ? /\.(tsx|jsx)$/.test(f) : /\.(ts|tsx)$/.test(f))) {
-        const outName = path.basename(file).replace(/\.(tsx?|jsx?)$/, '.js');
-        const outDir = type === 'tsx' ? path.join(output, 'public', 'js', 'tsx') : path.join(output, 'public', 'js');
+        const outRelative = file.replace(/\.(tsx?|jsx?)$/, '.js');
+        const outDir = type === 'tsx' ? path.join(output, 'public', 'js', 'tsx', path.dirname(outRelative)) : path.join(output, 'public', 'js', path.dirname(outRelative));
         await fs.mkdir(outDir, { recursive: true });
-        await esbuild({ entryPoints: [path.join(source, file)], outfile: path.join(outDir, outName), bundle: true, platform: 'browser', format: 'iife', sourcemap: true, target: 'es2020', loader: { '.tsx': 'tsx' } });
+        await esbuild({ entryPoints: [path.join(source, file)], outfile: path.join(outDir, path.basename(outRelative)), bundle: true, platform: 'browser', format: 'iife', sourcemap: true, target: 'es2020', loader: { '.tsx': 'tsx' } });
       }
     }
   }
@@ -104,7 +104,7 @@ export async function buildProject({ mode = 'build' } = {}) {
     html = includesForHtml(html, 'public', config.include);
     await fs.writeFile(path.join(output, 'public', relative), html);
   }
-  console.log(`Build ${mode} terminÃ© : build/ (seuls TypeScript/TSX compilÃ©s)`);
+  console.log(`Build ${mode} terminÃÂ© : build/ (seuls TypeScript/TSX compilÃÂ©s)`);
 }
 function mime(file) {
   return ({ '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.gif':'image/gif', '.ico':'image/x-icon', '.wasm':'application/wasm' })[path.extname(file).toLowerCase()] || 'application/octet-stream';
@@ -141,7 +141,7 @@ print(json.dumps(result if result is not None else {}, ensure_ascii=False))
     child.on('error', reject);
     child.on('close', code => {
       if (code !== 0) return reject(new Error(stderr || `Python exited (${code})`));
-      try { resolve(JSON.parse(stdout)); } catch { reject(new Error(`Le script Python doit Ã©crire un JSON sur stdout. Sortie: ${stdout}\n${stderr}`)); }
+      try { resolve(JSON.parse(stdout)); } catch { reject(new Error(`Le script Python doit ÃÂ©crire un JSON sur stdout. Sortie: ${stdout}\n${stderr}`)); }
     });
     child.stdin.end(JSON.stringify(requestInfo));
   });
@@ -198,7 +198,25 @@ export function startServer({ port = Number(process.env.PORT || 3000) } = {}) {
         }); req.on('error', reject);
       });
       const routeOrder = Object.entries(config.folders || DEFAULT_CONFIG.folders).sort((a, b) => priorityFor(a[0], priority) - priorityFor(b[0], priority));
-      for (const [, type] of routeOrder) {
+      for (const [folder, type] of routeOrder) {
+        if (type === 'typescript' || type === 'tsx') {
+          let relative;
+          try { relative = decodeURIComponent(url.pathname).replace(/^\/+/, ''); }
+          catch { res.statusCode = 400; res.end('Bad Request'); return; }
+          if (!relative) relative = 'index';
+          const extension = type === 'tsx' ? '.tsx' : '.ts';
+          if (path.extname(relative) === extension) relative = relative.slice(0, -extension.length);
+          const sourceFile = safeResolve(path.join(ROOT, folder), relative + extension);
+          if (sourceFile && await exists(sourceFile) && (await fs.stat(sourceFile)).isFile()) {
+            const outputRoot = path.join(publicDir, 'js', ...(type === 'tsx' ? ['tsx'] : []));
+            const outputFile = safeResolve(outputRoot, relative + '.js');
+            if (outputFile && await exists(outputFile) && (await fs.stat(outputFile)).isFile()) {
+              res.writeHead(200, { 'Content-Type': mime(outputFile) });
+              res.end(await fs.readFile(outputFile));
+              return;
+            }
+          }
+        }
         if (type === 'api') {
           const script = await findApiScript(apiDir, url.pathname);
           if (script) { await executeApi(script, req, res); return; }
@@ -235,6 +253,10 @@ export function startServer({ port = Number(process.env.PORT || 3000) } = {}) {
           let requested = safeResolve(publicDir, relative);
           if (!requested) { res.statusCode = 403; res.end('Forbidden'); return; }
           if (await exists(requested) && (await fs.stat(requested)).isDirectory()) requested = path.join(requested, 'index.html');
+          if (!(await exists(requested)) && !path.extname(relative)) {
+            const htmlCandidate = safeResolve(publicDir, relative + '.html');
+            if (htmlCandidate && await exists(htmlCandidate) && (await fs.stat(htmlCandidate)).isFile()) requested = htmlCandidate;
+          }
           if (await exists(requested) && (await fs.stat(requested)).isFile()) {
             res.writeHead(200, { 'Content-Type': mime(requested) });
             res.end(await fs.readFile(requested));
